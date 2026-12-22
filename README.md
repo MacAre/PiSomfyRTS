@@ -129,6 +129,11 @@ to run without a receiver at all, exactly as before this feature existed.
 
 ### 2.2 CC1101 as transmitter (optional) — E07-M1101D-SMA module
 
+> Raspberry Pi 3 users preparing a single CC1101 should read the
+> [French preparation guide](documentation/PREPARATION_RPI3_CC1101_FR.md)
+> first. The current transmitter and receiver implementations use separate
+> wiring and must not be enabled together on one module yet.
+
 Pi-Somfy can also drive an E07-M1101D-SMA CC1101 module as the **transmitter**, replacing the raw 433 MHz GPIO path. This module is controlled over SPI and uses the CC1101 asynchronous transmit mode, with the Somfy RTS waveform driven into GDO0.
 
 The E07-M1101D-SMA must be powered from 3.3V. Do not connect VCC or any logic pin to 5V.
