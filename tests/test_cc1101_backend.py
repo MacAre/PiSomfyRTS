@@ -50,11 +50,10 @@ class CC1101BackendTest(unittest.TestCase):
     def setUp(self):
         FakeRadio.instances = []
         fake_cc1101.CC1101 = FakeRadio
-        if hasattr(cc1101_backend, "cc1101"):
-            cc1101_backend.cc1101.CC1101 = FakeRadio
+        sys.modules["cc1101"] = fake_cc1101
 
-    def test_imports_cc1101_at_module_load_time(self):
-        self.assertIs(fake_cc1101, cc1101_backend.cc1101)
+    def test_does_not_require_cc1101_at_module_load_time(self):
+        self.assertFalse(hasattr(cc1101_backend, "cc1101"))
 
     def test_transmitter_uses_imported_cc1101_module(self):
         self.assertNotIn(

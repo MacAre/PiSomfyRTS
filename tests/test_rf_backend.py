@@ -10,6 +10,7 @@ from unittest import mock
 
 def _install_import_stubs():
     sys.modules.setdefault("ephem", types.ModuleType("ephem"))
+    sys.modules.setdefault("requests", types.ModuleType("requests"))
 
     pigpio = types.ModuleType("pigpio")
     pigpio.OUTPUT = 0
@@ -35,7 +36,6 @@ def _install_import_stubs():
 
 
 _install_import_stubs()
-cc1101_backend = importlib.import_module("cc1101_backend")
 operateShutters = importlib.import_module("operateShutters")
 
 
@@ -49,6 +49,7 @@ class FakeConfig:
 
     def __init__(self):
         self.Shutters = {"279620": {"name": "Test", "code": 1}}
+        self.ShutterPositions = {}
 
     def setCode(self, shutter_id, code):
         self.Shutters[shutter_id]["code"] = code
@@ -92,7 +93,6 @@ class BackendDispatchTest(unittest.TestCase):
     def setUp(self):
         FakeRadio.instances = []
         sys.modules["cc1101"].CC1101 = FakeRadio
-        cc1101_backend.cc1101.CC1101 = FakeRadio
 
     def test_shutter_uses_imported_cc1101_module(self):
         self.assertNotIn(
@@ -110,6 +110,19 @@ class BackendDispatchTest(unittest.TestCase):
 
         transmitter.transmit.assert_called_once_with(shutter.frame, 2)
         self.assertEqual(2, config.Shutters["279620"]["code"])
+
+    def test_simulation_builds_frame_without_consuming_rolling_code(self):
+        config = FakeConfig()
+        config.RFBackend = "simulation"
+        shutter = operateShutters.Shutter(config=config)
+
+        shutter.sendCommand("279620", shutter.buttonUp, 2)
+
+        self.assertEqual(1, config.Shutters["279620"]["code"])
+        self.assertEqual(1, len(shutter.rf_transmitter.transmissions))
+        transmitted_frame, repetition = shutter.rf_transmitter.transmissions[0]
+        self.assertEqual(bytes(shutter.frame), transmitted_frame)
+        self.assertEqual(2, repetition)
 
     def test_cc1101_backend_configures_radio_and_reuses_waveform(self):
         config = FakeConfig()

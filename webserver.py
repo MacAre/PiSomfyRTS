@@ -245,7 +245,7 @@ class FlaskAppWrapper(MyLog):
             movementStates[k] = self.shutter.getMovementState(k)
             positions[k] = self.shutter.getDisplayPosition(k)
             intermediatePositions[k] = self.config.Shutters[k]['intermediatePosition']
-        obj = {'Latitude': self.config.Latitude, 'Longitude': self.config.Longitude, 'Shutters': shutters, 'ShutterDurations': durations, 'Schedule': self.schedule.getScheduleAsDict(), 'PhysicalRemotes': self.config.PhysicalRemotes, 'MovementStates': movementStates, 'Positions': positions, 'ShutterIntermediatePositions': intermediatePositions}
+        obj = {'Latitude': self.config.Latitude, 'Longitude': self.config.Longitude, 'Shutters': shutters, 'ShutterDurations': durations, 'Schedule': self.schedule.getScheduleAsDict(), 'PhysicalRemotes': self.config.PhysicalRemotes, 'MovementStates': movementStates, 'Positions': positions, 'ShutterIntermediatePositions': intermediatePositions, 'RFBackend': getattr(self.config, 'RFBackend', 'raw_433'), 'SimulationMode': getattr(self.config, 'RFBackend', 'raw_433').strip().lower() == 'simulation'}
         self.LogDebug("getConfig called, sending: "+json.dumps(obj))
         return obj
 

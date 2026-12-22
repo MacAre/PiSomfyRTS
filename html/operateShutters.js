@@ -673,6 +673,7 @@ function GetStartupInfo(initMap)
             {},
             function(result, status){
                config = result;
+               $('#simulationBanner').prop('hidden', !config.SimulationMode);
                setupTableShutters();
                setupTableSchedule();
                setupTableRemotes();
