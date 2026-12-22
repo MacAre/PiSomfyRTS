@@ -437,7 +437,10 @@ class Shutter(MyLog):
            code = int(self.config.Shutters[shutterId]['code'])
 
            # print (codecs.encode(shutterId, 'hex_codec'))
-           self.config.setCode(shutterId, code+1)
+           if getattr(self.rf_transmitter, "is_simulation", False) is not True:
+              self.config.setCode(shutterId, code+1)
+           else:
+              self.LogInfo("Simulation mode: rolling code is not changed")
 
            self.LogInfo ("Remote  :      " + "0x%0.2X" % teleco + ' (' + self.config.Shutters[shutterId]['name'] + ')')
            self.LogInfo ("Button  :      " + "0x%0.2X" % button)
@@ -500,11 +503,6 @@ class operateShutters(MyLog):
 
         self.console = SetupLogger("shutters_console", log_file = "", stream = True)
 
-        if not WINDOWS:
-            if os.geteuid() != 0:
-                self.LogConsole("You need to have root privileges to run this script.\nPlease try again, this time using 'sudo'.")
-                sys.exit(1)
-
         if not os.path.isfile(self.ConfigFile):
             self.LogConsole("Creating new config file : " + self.ConfigFile)
             defaultConfigFile = os.path.dirname(os.path.realpath(__file__))+'/defaultConfig.conf'
@@ -522,6 +520,11 @@ class operateShutters(MyLog):
             self.LogConsole("Failure to load configuration parameters")
             sys.exit(1)
 
+        self.simulationMode = getattr(self.config, "RFBackend", "raw_433").strip().lower() == "simulation"
+        if not WINDOWS and not self.simulationMode and os.geteuid() != 0:
+            self.LogConsole("You need to have root privileges to run this script.\nPlease try again, this time using 'sudo'.")
+            sys.exit(1)
+
         # log errors in this module to a file
         logLocation = self.config.LogLocation
         if WINDOWS and not os.path.isdir(logLocation):
@@ -529,11 +532,11 @@ class operateShutters(MyLog):
         self.log = SetupLogger("shutters", logLocation + "operateShutters.log")
         self.config.log = self.log
 
-        if not WINDOWS and self.IsLoaded():
+        if not WINDOWS and not self.simulationMode and self.IsLoaded():
             self.LogWarn("operateShutters.py is already loaded.")
             sys.exit(1)
 
-        if not WINDOWS and not self.startGPIO():
+        if not WINDOWS and not self.simulationMode and not self.startGPIO():
             self.LogConsole("Not able to start GPIO")
             sys.exit(1)
 
@@ -541,7 +544,7 @@ class operateShutters(MyLog):
 
         # The TX GPIO comes up as a floating input, which makes the 433 MHz
         # module transmit continuously until the first command is sent (#154).
-        if not WINDOWS:
+        if not WINDOWS and not self.simulationMode:
             try:
                 self.shutter.rf_transmitter.set_idle_low()
             except Exception as e:
@@ -560,7 +563,9 @@ class operateShutters(MyLog):
             self.mqtt = MQTT(kwargs={'log':self.log, 'shutter': self.shutter, 'config': self.config})
 
         # Enabled when RXGPIO is present in [General] — no new CLI flag.
-        if not WINDOWS and self.config.RXGPIO is not None:
+        if self.simulationMode and self.config.RXGPIO is not None:
+            self.LogWarn("Simulation mode: RXGPIO is ignored and the RF receiver is disabled.")
+        elif not WINDOWS and self.config.RXGPIO is not None:
             from receiver import Receiver
             self.receiver = Receiver(kwargs={'log':self.log, 'shutter': self.shutter, 'config': self.config, 'console': self.console})
 

@@ -7,8 +7,8 @@ fake_cc1101 = types.ModuleType("cc1101")
 sys.modules["cc1101"] = fake_cc1101
 
 from cc1101_backend import CC1101Transmitter
-import cc1101_backend
 from raw_433_backend import Raw433Transmitter
+from simulation_backend import SimulationTransmitter
 from rf_backend import create_transmitter
 
 
@@ -24,7 +24,6 @@ class FakePigpio:
 class BackendFactoryTest(unittest.TestCase):
     def setUp(self):
         fake_cc1101.CC1101 = FakeRadio
-        cc1101_backend.cc1101.CC1101 = FakeRadio
 
     def test_factory_uses_imported_cc1101_module(self):
         self.assertNotIn(
@@ -46,8 +45,16 @@ class BackendFactoryTest(unittest.TestCase):
     def test_rejects_gpio_backend_alias(self):
         config = types.SimpleNamespace(RFBackend="gpio", TXGPIO=4)
 
-        with self.assertRaisesRegex(ValueError, "raw_433 or cc1101"):
+        with self.assertRaisesRegex(ValueError, "raw_433.*cc1101.*simulation"):
             create_transmitter(config, is_pi5=False, pigpio_module=FakePigpio())
+
+    def test_creates_simulation_transmitter_without_gpio_module(self):
+        config = types.SimpleNamespace(RFBackend="simulation")
+
+        transmitter = create_transmitter(config)
+
+        self.assertIsInstance(transmitter, SimulationTransmitter)
+        self.assertTrue(transmitter.is_simulation)
 
     def test_creates_cc1101_transmitter_wrapping_raw_433_transmitter(self):
         config = types.SimpleNamespace(
@@ -71,7 +78,7 @@ class BackendFactoryTest(unittest.TestCase):
     def test_rejects_unknown_backend(self):
         config = types.SimpleNamespace(RFBackend="other", TXGPIO=4)
 
-        with self.assertRaisesRegex(ValueError, "Unsupported RFBackend"):
+        with self.assertRaisesRegex(ValueError, "Unknown RFBackend"):
             create_transmitter(config, is_pi5=False, pigpio_module=FakePigpio())
 
 

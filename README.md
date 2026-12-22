@@ -15,6 +15,10 @@ Pi-Somfy supports two RF hardware options:
 1. A raw 433 MHz ASK/OOK transmitter module. This is the original low-cost hardware path.
 1. An E07-M1101D-SMA CC1101 module. This is controlled over SPI and transmits the same Somfy RTS waveform through the CC1101 radio.
 
+Before connecting either transmitter, the safe `simulation` backend can run
+the web interface and API without GPIO, SPI, RF transmission, or rolling-code
+changes. See the [French simulation guide](documentation/MODE_SIMULATION_FR.md).
+
 ### Raw 433 MHz transmitter
 
 For the original raw 433 MHz transmitter, you have to build your own hardware. Here are the steps to do so.
