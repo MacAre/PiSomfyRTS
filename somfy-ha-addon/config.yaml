@@ -1,8 +1,8 @@
 name: "Pi-Somfy"
-description: "Operate Somfy RTS shutters via 433.42 MHz RF on Raspberry Pi GPIO"
-version: "3.3.2"
+description: "Operate Somfy RTS shutters with a GPIO transmitter or a CC1101"
+version: "3.3.3"
 slug: "pi_somfy"
-url: "https://github.com/Nickduino/Pi-Somfy"
+url: "https://github.com/MacAre/PiSomfyRTS"
 arch:
   - aarch64
   - armv7
@@ -24,6 +24,7 @@ devices:
   - /dev/gpiochip0
   - /dev/gpiochip4
   - /dev/gpiochip15
+  - /dev/spidev0.0
 map:
   - type: data
     read_only: false
@@ -35,6 +36,7 @@ watchdog: "http://[HOST]:[PORT:80]/cmd/getConfig"
 services:
   - mqtt:want
 options:
+  rf_backend: raw_433
   gpio_pin: 4
   spi_sck: 21
   spi_mosi: 20
@@ -42,6 +44,7 @@ options:
   spi_csn: 16
   enable_mqtt: false
 schema:
+  rf_backend: "list(raw_433|cc1101)"
   gpio_pin: "int(0,27)"
   rx_gpio_pin: "int(0,27)?"
   spi_sck: "int(0,27)"
