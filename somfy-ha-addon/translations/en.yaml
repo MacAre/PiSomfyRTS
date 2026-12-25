@@ -1,5 +1,10 @@
 ---
 configuration:
+  rf_backend:
+    name: Transmitter type
+    description: >-
+      Select cc1101 for a Somfy RTS CC1101 connected to hardware SPI0 CE0.
+      Select raw_433 for a GPIO-only transmitter.
   gpio_pin:
     name: Transmitter GPIO pin
     description: GPIO pin the 433.42 MHz transmitter is wired to.

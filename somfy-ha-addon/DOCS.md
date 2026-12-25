@@ -13,14 +13,36 @@ This add-on runs [Pi-Somfy](https://github.com/Nickduino/Pi-Somfy) directly on y
 ## Installation
 
 1. Add this repository to your Home Assistant add-on store
-2. Install the **Pi-Somfy** add-on
-3. Configure the GPIO pin if different from the default (4)
-4. Start the add-on
+2. Install **Pi-Somfy** from the **MacAre PiSomfyRTS** repository
+3. Choose `raw_433` or `cc1101` under **Configuration → Transmitter type**
+4. Choose the GPIO pin if different from the default (4), save and start the app
+
+Repository URL: `https://github.com/MacAre/PiSomfyRTS`.
+
+### CC1101 transmitter on Raspberry Pi 3
+
+1. Enable hardware SPI using `dtparam=spi=on` in the HAOS boot partition's
+   `config.txt`, then reboot. The app uses SPI0 CE0 (`/dev/spidev0.0`).
+2. With the Pi powered off, wire CC1101 VCC to **3.3 V** (physical pin 17),
+   GND to pin 6, MOSI to pin 19, MISO to pin 21, SCK to pin 23, CSN to pin 24
+   and GDO0 to pin 7 (GPIO4). Leave GDO2 disconnected and attach a 433 MHz antenna.
+3. Select `cc1101`, keep `gpio_pin: 4` and leave the receiver GPIO unset
+   for this single-module setup. Save and restart the app.
+4. Open the app web UI, add a shutter, and pair it using its existing RTS
+   remote. For Home Assistant control, use MQTT discovery or configure the
+   Pi-Somfy integration with the host address and the published port
+   (default: 9909).
+
+CC1101 transmission uses 433.42 MHz. If the startup log reports a missing
+`/dev/spidev0.0`, check SPI on the HAOS host before attempting pairing.
+An existing app installation keeps its shutter addresses and rolling codes in
+`/data/operateShutters.conf` when you change the transmitter option.
 
 ## Configuration
 
 | Option           | Default                | Description                                                              |
 |------------------|-------------------------|---------------------------------------------------------------------------|
+| `rf_backend`     | `raw_433`               | Transmitter type. Use `cc1101` for hardware SPI0 CE0. |
 | `gpio_pin`       | `4`                     | GPIO pin number for the 433.42 MHz transmitter                          |
 | `rx_gpio_pin`    | (none)                  | GPIO wired to a CC1101 receiver's data output. Leave blank to disable the physical-remote receiver entirely. |
 | `spi_sck`        | `21`                    | CC1101 bit-banged SPI clock GPIO (only used when `rx_gpio_pin` is set)   |

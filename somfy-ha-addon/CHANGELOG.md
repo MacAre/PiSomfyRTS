@@ -1,7 +1,9 @@
 # Changelog
 
-This add-on's version always matches the [Pi-Somfy](https://github.com/Nickduino/Pi-Somfy)
-release it's built on, so each entry below is what's new in that release.
+## 3.3.3
+
+- Add a CC1101 transmitter option for SPI0 CE0 on Raspberry Pi.
+- Build the app with the PiSomfyRTS fork runtime.
 
 ## 3.3.2
 

@@ -2,15 +2,45 @@
 
 # Read configuration from add-on options
 GPIO_PIN=$(bashio::config 'gpio_pin')
+RF_BACKEND=$(bashio::config 'rf_backend')
+
+case "${RF_BACKEND}" in
+    ""|null|raw_433) RF_BACKEND=raw_433 ;;
+    cc1101)
+        if [ ! -c /dev/spidev0.0 ]; then
+            bashio::log.error "CC1101 requires /dev/spidev0.0 (SPI0 CE0). Enable dtparam=spi=on in the HAOS boot config.txt and reboot."
+            exit 1
+        fi
+        ;;
+    *)
+        bashio::log.error "Unsupported transmitter backend: ${RF_BACKEND}"
+        exit 1
+        ;;
+esac
 
 bashio::log.info "Pi-Somfy Add-on starting..."
 bashio::log.info "GPIO pin: ${GPIO_PIN}"
+bashio::log.info "Transmitter backend: ${RF_BACKEND}"
 
 # Ensure the persistent config directory exists
 CONFIG_FILE="/data/operateShutters.conf"
 if [ ! -f "${CONFIG_FILE}" ]; then
     bashio::log.info "No existing config found, creating from defaults..."
     cp /somfy/defaultConfig.conf "${CONFIG_FILE}"
+fi
+
+# Override only host-specific General settings; keep shutter data and codes.
+set_general_option() {
+    local key="$1" value="$2"
+    sed -i -E "/^\\[General\\][[:space:]]*$/,/^\\[/{ /^[[:space:]]*${key}[[:space:]]*=/Id; }" "${CONFIG_FILE}" &&
+        sed -i "/^\\[General\\][[:space:]]*$/a ${key} = ${value}" "${CONFIG_FILE}"
+}
+
+set_general_option RFBackend "${RF_BACKEND}" || exit 1
+if [ "${RF_BACKEND}" = cc1101 ]; then
+    set_general_option CC1101SPIBus 0 || exit 1
+    set_general_option CC1101SPIDevice 0 || exit 1
+    set_general_option CC1101Frequency 433.42 || exit 1
 fi
 
 # Update the TXGPIO setting in the config file

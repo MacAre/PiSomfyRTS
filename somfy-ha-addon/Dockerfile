@@ -30,13 +30,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && make \
     && make install \
     && cd / \
+    && pip3 install --no-cache-dir --break-system-packages cc1101==3.0.0 \
     && rm -rf /tmp/lg /tmp/pigpio /tmp/patch_pigpiod.py \
     && apt-get purge -y --auto-remove make gcc g++ libc6-dev swig python3-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Clone Pi-Somfy source at build time
-ARG BUILD_VERSION
-RUN git clone --branch v${BUILD_VERSION} --depth 1 https://github.com/Nickduino/Pi-Somfy.git /somfy
+# Pin the runtime to the fork revision tested on Raspberry Pi 3.
+ARG SOMFY_REF=f7fe044adae27905fea9ee794ed453f731831594
+RUN git init /somfy \
+    && git -C /somfy fetch --depth 1 https://github.com/MacAre/PiSomfyRTS.git "${SOMFY_REF}" \
+    && git -C /somfy checkout --detach FETCH_HEAD
 
 WORKDIR /somfy
 
